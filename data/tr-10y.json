@@ -1,13 +1,13 @@
 {
   "ok": true,
-  "value": 38.15,
+  "value": 34.97,
   "unit": "%",
   "changeAbs": null,
   "changePct": null,
   "changeWindow": null,
-  "asOfDate": "28 Nov 2026 0:15 GMT+0",
+  "asOfDate": "28 Nov 2026 18:15 GMT+0",
   "history": null,
   "source": "worldgovernmentbonds.com",
   "parser": "any-tag-decimal",
-  "updatedAt": "2026-11-28T12:45:07.680727+00:00"
+  "updatedAt": "2026-11-28T22:25:04.477894+00:00"
 }

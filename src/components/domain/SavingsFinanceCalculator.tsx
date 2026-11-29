@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Home, Car, Store, Info, Wallet, Calendar, KeyRound, Receipt, AlertTriangle, Scale, PiggyBank, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Field, StatChip, ResultCard } from '@/components/domain/LoanCalculator';
-import { computeSavingsFinance, savingsFinanceTimeValue, type SfInput, type SfModel, type SfPlan } from '@/lib/savingsFinance';
+import { computeSavingsFinance, savingsFinanceTimeValue, SF_RULES, type SfInput, type SfModel, type SfPlan } from '@/lib/savingsFinance';
 
 /**
  * Tasarruf Finansmanı Hesaplayıcı (29 Kas 2026) — Konut / Taşıt / İş yeri, çekilişsiz (planlı) ve çekilişli.
- * Hesap motoru + mevzuat dayanağı: src/lib/savingsFinance.ts (Yönetmelik m.21, RG 30.5.2025/32915).
+ * Hesap motoru + mevzuat dayanağı: src/lib/savingsFinance.ts (Yönetmelik m.21; BDDK 1.7.2026 talimatı: %45 / 180 gün / 1÷3;
+ * Kurul Kararı 11537: tutar sınırları). Kural sabitleri SF_RULES'tan okunur.
  * Şirket/ürün karşılaştırması YOKTUR: oranlar kullanıcının sözleşmesinden girilir. Yatırım tavsiyesi değildir.
  */
 
@@ -39,7 +40,6 @@ export function SavingsFinanceCalculator() {
   const [feeInst, setFeeInst] = useState(1);
   const [stepUp, setStepUp] = useState(20);
   const [delivery, setDelivery] = useState<number | null>(null);
-  const [reduce, setReduce] = useState(false);
   const [priceGrowth, setPriceGrowth] = useState(30);
   const [altReturn, setAltReturn] = useState(30);
   const [showSchedule, setShowSchedule] = useState(false);
@@ -47,13 +47,15 @@ export function SavingsFinanceCalculator() {
   const pickKind = (k: Kind) => {
     setKind(k); setAmount(KINDS[k].amount); setDown(KINDS[k].down); setTerm(KINDS[k].term); setDelivery(null);
   };
+  // Teslim ayı elle seçilince ödeme planı otomatik açılır (kullanıcı talebi, 29 Kas 2026)
+  const pickDelivery = (m: number) => { setDelivery(m); setShowSchedule(true); };
   const pickModel = (m: SfModel) => { setModel(m); setDelivery(null); if (m === 'cekilisli') setPlan('esit'); };
 
   const safeDown = Math.min(down, amount);
   const input: SfInput = useMemo(() => ({
     amount, downPayment: safeDown, term, feeRatePct: feePct, feeInstallments: feeInst, model, plan, stepUpPct: stepUp,
-    deliveryMonth: delivery, applyDownPaymentReduction: reduce,
-  }), [amount, safeDown, term, feePct, feeInst, model, plan, stepUp, delivery, reduce]);
+    deliveryMonth: delivery, applyDownPaymentReduction: true,
+  }), [amount, safeDown, term, feePct, feeInst, model, plan, stepUp, delivery]);
   const res = useMemo(() => computeSavingsFinance(input), [input]);
   const tv = useMemo(() => savingsFinanceTimeValue(res, amount, safeDown, priceGrowth, altReturn), [res, amount, safeDown, priceGrowth, altReturn]);
 
@@ -112,14 +114,14 @@ export function SavingsFinanceCalculator() {
 
       {/* Girdiler */}
       <div className="grid gap-3 sm:grid-cols-3 [&>*]:min-w-0">
-        <Field label="Finansman Tutarı" suffix="₺" value={amount} onChange={(v) => { setAmount(v); setDelivery(null); }} min={50_000} max={1_000_000_000} step={50_000} />
+        <Field label="Finansman Tutarı" suffix="₺" value={amount} onChange={(v) => { setAmount(v); setDelivery(null); }} min={50_000} max={SF_RULES.maxAmount[kind]} step={50_000} hint={`Azami ${fmt(SF_RULES.maxAmount[kind])} ₺`} />
         <Field label="Peşinat" suffix="₺" value={safeDown} onChange={(v) => { setDown(Math.min(v, amount)); setDelivery(null); }} min={0} max={amount} step={25_000}
           hint={amount > 0 ? `%${pct((safeDown / amount) * 100)}` : undefined} />
         <Field label="Vade" suffix="ay" value={term} onChange={(v) => { setTerm(Math.round(v)); setDelivery(null); }} min={MIN_TERM} max={cfg.maxTerm} step={1} hint={`Max ${cfg.maxTerm} ay`} />
         {artan ? (
           <Field label="Yıllık Taksit Artışı" suffix="%" value={stepUp} onChange={(v) => { setStepUp(v); setDelivery(null); }} min={1} max={100} step={1} hint="Her 12 ayda bir" />
         ) : (
-          <Field label="Aylık Taksit" suffix="₺" value={Math.round(taksitNow)} onChange={onTaksit} min={1} max={Math.max(1, taksitBase)} step={Math.max(1, Math.ceil(taksitNow / Math.max(1, term - 1)) + 1)} hint="Vadeyi ayarlar" />
+          <Field label="Aylık Taksit" suffix="₺" value={Math.round(taksitNow)} onChange={onTaksit} min={1} max={Math.max(1, taksitBase)} step={Math.max(1, Math.ceil(taksitNow / Math.max(1, term - 1)) + 1)} hint="Eşit planda · vadeyi ayarlar" />
         )}
         <Field label="Organizasyon Ücreti" suffix="%" value={feePct} onChange={setFeePct} min={0} max={20} step={0.25} decimals={2} hint="Sözleşmenden gir" />
         <Field label="Ücret Taksit Sayısı" suffix="ay" value={feeInst} onChange={(v) => setFeeInst(Math.round(v))} min={1} max={Math.max(1, term)} step={1} hint={feeInst <= 1 ? 'Peşin' : 'İlk aylara bölünür'} />
@@ -132,13 +134,29 @@ export function SavingsFinanceCalculator() {
             <label htmlFor="sf-delivery" className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
               {cekilisli ? 'Kurada çıktığın ay (senaryo)' : 'Teslim ayı'}
             </label>
-            <span className="text-sm font-bold tabular-nums text-accent">{t}. ay</span>
+            <span className="flex items-center gap-1.5">
+              {delivery !== null && (
+                <button type="button" onClick={() => setDelivery(null)} className="mr-1 text-[10px] font-medium text-slate-400 underline-offset-2 hover:text-accent hover:underline">
+                  Varsayılana dön
+                </button>
+              )}
+              <button type="button" aria-label="Teslim ayını bir ay öne al" disabled={t <= res.minDeliveryMonth} onClick={() => pickDelivery(t - 1)}
+                className="grid h-6 w-6 place-items-center rounded border border-slate-700/50 text-slate-400 hover:bg-slate-800/50 disabled:opacity-30">−</button>
+              <span className="min-w-[3.5rem] text-center text-sm font-bold tabular-nums text-accent">{t}. ay</span>
+              <button type="button" aria-label="Teslim ayını bir ay ertele" disabled={t >= term} onClick={() => pickDelivery(t + 1)}
+                className="grid h-6 w-6 place-items-center rounded border border-slate-700/50 text-slate-400 hover:bg-slate-800/50 disabled:opacity-30">+</button>
+            </span>
           </div>
           <input id="sf-delivery" type="range" min={res.minDeliveryMonth} max={term} step={1} value={t}
-            onChange={(e) => setDelivery(Number(e.target.value))} className="w-full accent-current text-accent"
+            onChange={(e) => pickDelivery(Number(e.target.value))} className="w-full accent-current text-accent"
             aria-label={cekilisli ? 'Kurada çıkılan ay' : 'Teslim ayı'} />
           <div className="mt-1 flex justify-between text-[10px] text-slate-500">
             <span>{res.minDeliveryMonth}. ay {cekilisli ? '(en erken kura)' : '(yasal en erken)'}</span>
+            {!cekilisli && res.naturalDeliveryMonth > res.minDeliveryMonth && (
+              <button type="button" onClick={() => pickDelivery(res.naturalDeliveryMonth)} className="text-slate-400 hover:text-accent">
+                {artan ? 'Artan' : 'Eşit'} taksitle en erken: {res.naturalDeliveryMonth}. ay
+              </button>
+            )}
             <span>{term}. ay (vade sonu)</span>
           </div>
           {/* Tasarruf / finansman dönemi şeridi */}
@@ -150,21 +168,37 @@ export function SavingsFinanceCalculator() {
             <span className="text-amber-400/90">Tasarruf dönemi: {t} ay (bekleme)</span>
             <span className="text-emerald-400/90">Finansman dönemi: {term - t} ay (teslim sonrası ödeme)</span>
           </div>
+          {res.frontLoaded && (
+            <div className="mt-2 flex items-start gap-1.5 rounded-md border border-accent/30 bg-accent/10 p-2 text-[11px] text-slate-200">
+              <KeyRound size={11} className="mt-0.5 shrink-0 text-accent" />
+              <span>
+                <b className="text-accent">Hedef teslim planı:</b> {t}. ayda teslim için teslime kadar taksit{' '}
+                <b>{fmt(res.firstInstallment)} ₺</b> olmalı (eşit planda {fmt(taksitNow)} ₺) — böylece {t}. ayda tutarın %{SF_RULES.savingsRatioPct}'i birikir.
+                Teslimden sonra taksit <b>{fmt(res.rows[t]?.installment ?? 0)} ₺ × {res.monthsAfterDelivery} ay</b> olur. Toplam ödeme değişmez.
+              </span>
+            </div>
+          )}
           <div className="mt-2 flex items-start gap-1.5 text-[11px] text-slate-400">
             <Scale size={11} className="mt-0.5 shrink-0 text-slate-500" />
             <span>
-              Yasal şart (Yönetmelik m.21): tutarın %40'ı kadar birikim (<b className="text-slate-300">{res.savingsRuleMonth}. ay</b>) ve sürenin %40'ı
-              (<b className="text-slate-300">{res.durationRuleMonth}. ay</b>).{' '}
+              Yasal asgari (Yönetmelik m.21 + BDDK 1 Tem 2026 talimatı): tutarın %{SF_RULES.savingsRatioPct}'i kadar birikim
+              (<b className="text-slate-300">{res.frontLoaded ? `eşit taksitle ${res.savingsRuleMonth}. ay, bu planda ${t}. ay` : `${res.savingsRuleMonth}. ay`}</b>) ve en erken 180 gün ({SF_RULES.minMonths}. ay).{' '}
               {cekilisli
-                ? `Kurada çıkarsan en az 5 ödeme ve 150 günden sonra teslim alabilirsin; çıkmazsan şirket ${res.ruleMonth}. aydan önce tahsisat yapamaz. Sözleşmendeki "en geç teslim tarihi"ni esas al.`
-                : 'Şirketler bu asgariden daha geç bir teslim tarihi öngörebilir — sözleşmendeki tarihi kaydırıcıyla gir.'}
+                ? `Kurada çıkarsan ${SF_RULES.minMonths}. aydan itibaren teslim alabilirsin; çıkmazsan şirket birikim ve süre şartı dolmadan (${res.ruleMonth}. ay) tahsisat yapamaz. Peşinat çekilişlide süreyi kısaltmaz. Sözleşmendeki "en geç teslim tarihi"ni esas al.`
+                : `Peşinat, sürenin %${SF_RULES.durationRatioPct}'ı şartını peşinat oranı kadar düşürür (bu planda ${res.durationRuleMonth}. ay); peşinat %${SF_RULES.savingsRatioPct}'i aşsa bile teslim ${SF_RULES.minMonths}. aydan öne çekilemez. Şirketler daha geç bir tarih öngörebilir — sözleşmendeki tarihi kaydırıcıyla gir.`}
             </span>
           </div>
-          {!cekilisli && safeDown > 0 && (
-            <label className="mt-2 flex cursor-pointer items-start gap-2 text-[11px] text-slate-400">
-              <input type="checkbox" checked={reduce} onChange={(e) => { setReduce(e.target.checked); setDelivery(null); }} className="mt-0.5 accent-current text-accent" />
-              <span>Peşinat indirimi uygula: %40 süre, peşinatın tutara oranı kadar kısalabilir (m.21/3 — şirketin uygulamasına bağlı).</span>
-            </label>
+          {!res.installmentRatioOk && (
+            <div className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-2 text-[11px] text-warning">
+              <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+              <span>Bu planda en yüksek taksit ({fmt(res.maxInstallment)} ₺) en düşük taksitin 3 katını aşıyor. 1 Temmuz 2026'dan itibaren çekilişsiz planlarda en düşük taksit, en yüksek taksitin üçte birinden az olamaz — {res.frontLoaded ? 'teslim ayını ertele ya da vadeyi kısalt' : 'artış oranını düşür ya da vadeyi kısalt'}.</span>
+            </div>
+          )}
+          {cekilisli && amount > SF_RULES.highAmount[kind] && (
+            <div className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-2 text-[11px] text-warning">
+              <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+              <span>{fmt(SF_RULES.highAmount[kind])} ₺ üzerindeki sözleşmeler "yüksek tutarlı" sayılır ve çekilişli yapılamaz (BDDK Kurul Kararı 11537, 1 Eki 2026). Çekilişsiz modeli seç.</span>
+            </div>
           )}
           {res.floorApplied && (
             <div className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-2 text-[11px] text-warning">
@@ -177,7 +211,7 @@ export function SavingsFinanceCalculator() {
 
       {/* Sonuçlar */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
-        <ResultCard icon={<Calendar size={14} />} label={artan ? 'İlk Taksit' : 'Aylık Taksit'} value={fmt(res.firstInstallment)} suffix="₺" color="bg-emerald-500/10 text-emerald-400 border-emerald-500/20" />
+        <ResultCard icon={<Calendar size={14} />} label={artan ? 'İlk Taksit' : res.frontLoaded || res.floorApplied ? 'Teslime Kadar Taksit' : 'Aylık Taksit'} value={fmt(res.firstInstallment)} suffix="₺" color="bg-emerald-500/10 text-emerald-400 border-emerald-500/20" />
         <ResultCard icon={<Receipt size={14} />} label="Organizasyon Ücreti" value={fmt(res.fee)} suffix="₺" color="bg-orange-500/10 text-orange-400 border-orange-500/20" />
         <ResultCard icon={<Wallet size={14} />} label="Toplam Ödeme" value={fmt(res.totalPaid)} suffix="₺" color="bg-blue-500/10 text-blue-400 border-blue-500/20" />
         <ResultCard icon={<KeyRound size={14} />} label={cekilisli ? 'Teslim (senaryo)' : 'Teslim'} value={`${t}.`} suffix="ay" color="bg-accent/10 text-accent border-accent/20" />
@@ -268,13 +302,13 @@ export function SavingsFinanceCalculator() {
         <div className="flex items-start gap-1.5">
           <Info size={11} className="mt-0.5 shrink-0 text-slate-500" />
           <span>
-            Organizasyon ücreti yalnız 14 günlük cayma süresinde iade edilir; sonraki fesihte birikimin (ücret hariç) en geç 60 gün içinde ödenir.
+            Organizasyon ücreti birikime sayılmaz ve yalnız 14 günlük cayma süresinde iade edilir; sonraki fesihte birikimin (ücret hariç) en geç 60 gün içinde ödenir.
             Teslimde ekspertiz, ipotek/rehin, sigorta gibi masraflar ayrıca çıkar. Birikimler kamusal sigorta (TMSF) kapsamında değildir.
           </span>
         </div>
       </div>
       <p className="mt-3 text-center text-[10px] text-slate-500">
-        Yalnızca gösterge amaçlıdır; yatırım tavsiyesi değildir. Ücret oranı, teslim kuralı ve artış yapısı şirkete göre değişir — ön bilgilendirme formu ve sözleşme esastır.
+        Yalnızca gösterge amaçlıdır; yatırım tavsiyesi değildir. Kurallar {new Date(SF_RULES.asOf).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} itibarıyla geçerli mevzuata göredir. Ücret oranı, teslim kuralı ve artış yapısı şirkete göre değişir — ön bilgilendirme formu ve sözleşme esastır.
       </p>
     </section>
   );

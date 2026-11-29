@@ -17,7 +17,7 @@
 - [ ] XU100 şerit kaynağı: Yahoo+İş Yatırım melez düzeltmesi 1 hafta izlenecek; tutarsızlık logları.
 
 ## C · Ürün (P1)
-- [x] Finansal Okuryazarlık: **Tasarruf Finansmanı hesaplayıcısı** (29 Kas 2026) — motor `src/lib/savingsFinance.ts` (Yönetmelik m.21, RG 30.5.2025/32915), 14 birim testi; canlı kontrol bekliyor. Yıllık bakım: mevzuat değişikliği (BDDK) ve varsayılan ücret oranı (%7) gözden geçirilecek.
+- [x] Finansal Okuryazarlık: **Tasarruf Finansmanı hesaplayıcısı** (29 Kas 2026) — motor `src/lib/savingsFinance.ts`, kural sabitleri `SF_RULES` (Yönetmelik m.21 + BDDK 1.7.2026 talimatı %45/180 gün/1÷3 + Kurul Kararı 11537 tutar sınırları), hedef teslim planı, 20 birim testi; canlı kontrol bekliyor. Bakım: BDDK kararları 3 ayda bir kontrol (talimat metni kamuya açık değil → AA haberi ikincil kaynak; süre şartının %45'e çıkıp çıkmadığı teyit edilecek), varsayılan ücret oranı (%7).
 - [ ] Fon karşılaştırma: iki fonun **ortak hisseleri / farkları** (KAP holdings ile; tür kümeleri yan yana).
 - [ ] Yabancı hisse adları sözlüğü (TSM → Taiwan Semiconductor…) balon ve panelde.
 - [ ] Nitelikli/Genel rozeti: Günün Enleri (fonlar) ve Takip Listesi fon satırlarına.

@@ -1,22 +1,34 @@
 /**
  * Tasarruf finansmanı (faizsiz, BDDK lisanslı TFŞ) hesaplama motoru — saf fonksiyonlar, UI'dan bağımsız.
  *
- * MEVZUAT (29 Kas 2026'da doğrulandı):
- *  - 6361 sayılı Kanun m.39/A; Tasarruf Finansman Şirketlerinin Kuruluş ve Faaliyet Esasları Hk. Yönetmelik
- *    (RG 7.4.2021/31447), 30.5.2025 tarihli ve 32915 sayılı RG ile değişik m.17 ve m.21.
- *  - m.21/2: Tahsisat (teslim) için sözleşme tutarının %40'ı kadar tasarruf + sözleşme süresinin %40'ına ulaşılması.
- *  - m.21/3: Müşteri bazlı (çekilişsiz) sözleşmede 150 gün + 5 tasarruf ödemesi şartıyla %40 SÜRE, peşinatın sözleşme
- *    tutarına oranı nispetinde azaltılabilir. Çekilişlide peşinat süreyi kısaltmaz. Peşinat yalnız ilk taksitle alınır.
- *  - m.21/4: Çekilişlide 150 gün + 5 ödeme dolmadan tahsisat yok; tahsisata kadar her taksit ≥ sözleşme tutarı / vade.
+ * MEVZUAT (29 Kas 2026'da doğrulandı — her değişiklikte SF_RULES güncellenir):
+ *  1) 6361 sayılı Kanun m.39/A; Tasarruf Finansman Şirketlerinin Kuruluş ve Faaliyet Esasları Hk. Yönetmelik
+ *     (RG 7.4.2021/31447), 30.5.2025/32915 ile değişik m.17 ve m.21:
+ *     - m.21/2: Tahsisat için sözleşme tutarının belirli oranı kadar tasarruf + sözleşme süresinin %40'ı.
+ *     - m.21/3: Müşteri bazlı (çekilişsiz) sözleşmede asgari gün + 5 tasarruf ödemesi şartıyla %40 SÜRE, peşinatın
+ *       sözleşme tutarına oranı nispetinde azaltılabilir. Çekilişlide peşinat süreyi kısaltmaz. Ara ödeme öne çekmez.
+ *     - m.21/4: Çekilişlide asgari gün + 5 ödeme dolmadan tahsisat yok; tahsisata kadar her taksit ≥ tutar / vade.
+ *     - m.21/5: Kurul ilave oran/sınır belirleyebilir (aşağıdaki iki karar bu yetkiye dayanır).
+ *  2) BDDK'nın Finansal Kurumlar Birliği'ne talimatı, 1.7.2026'dan geçerli (kaynak: AA, 1 Tem 2026; talimat metni
+ *     BDDK sitesinde yayımlanmadı → ikincil kaynak): "azami erken teslim oranı" %40 → %45, en erken teslim süresi
+ *     150 → 180 gün; müşteri bazlı sözleşmelerde peşinat hariç en düşük taksit ≥ en yüksek taksitin 1/3'ü.
+ *  3) BDDK Kurul Kararı 30.7.2026/11537 (1.10.2026'dan itibaren): yüksek tutarlı sözleşme sınırı taşıt 5.000.000 TL,
+ *     konut/çatılı iş yeri 12.500.000 TL (bunlar çekilişli yapılamaz); azami sözleşme tutarı taşıt 6.250.000 TL,
+ *     konut/iş yeri 62.500.000 TL.
  *  - Organizasyon ücreti: oran için mevzuatta üst sınır bulunamadı → kullanıcı girdisi (sözleşmeden).
  *
  * MODEL VARSAYIMLARI (hesaplayıcıda kullanıcıya gösterilir):
  *  - Toplam taksit = sözleşme tutarı − peşinat; faiz/kâr payı yok; maliyet = organizasyon ücreti.
  *  - Taksit i, (i−1). ayın başında ödenir (ilk taksit + peşinat sözleşmeyle); teslim t. ay = t taksit ödendikten sonra.
- *  - "5 ödeme + 150 gün" şartı ay bazında t ≥ 5 olarak yaklaşıklanır.
+ *  - "180 gün + 5 ödeme" şartı ay bazında t ≥ 6 olarak uygulanır.
+ *  - %45 oranı TASARRUF şartına uygulanır (ikincil kaynakların ortak yorumu); SÜRE şartı Yönetmelikteki %40'ta bırakıldı.
+ *  - Peşinat indirimi sektör uygulamasıyla modellenir: süre şartı = vade × (%40 − peşinat/tutar). Bu durumda bağlayıcı
+ *    olan çoğunlukla tasarruf şartıdır. İndirim kapatılırsa süre şartı vade × %40 olur.
  *  - Artan taksit: her 12 ayda bir yıllık artış oranı kadar artar; toplam yine sözleşme tutarı − peşinat.
  *    Çekilişlide m.21/4 taban şartı nedeniyle artan plan uygulanmaz (eşit sayılır).
  *  - Şirket ürünleri yasal asgariden DAHA GEÇ teslim öngörebilir; teslim ayı kullanıcı tarafından ayarlanabilir.
+ *  - Hedef teslim planı: çekilişsiz + eşit planda kullanıcı daha erken bir ay seçerse teslime kadar taksit, o aya kadar
+ *    tasarruf şartını dolduracak şekilde yükseltilir (sektördeki "yüksek başlangıç taksiti" planlarının karşılığı).
  */
 
 export type SfModel = 'planli' | 'cekilisli';
@@ -37,7 +49,7 @@ export interface SfInput {
   plan: SfPlan;
   /** Artan planda yıllık artış, % */
   stepUpPct: number;
-  /** Seçilen teslim ayı; boşsa varsayılan (planlı: yasal en erken, çekilişli: %40/%40 noktası) */
+  /** Seçilen teslim ayı; boşsa varsayılan (planlı: yasal en erken, çekilişli: tasarruf+süre şartı noktası) */
   deliveryMonth?: number | null;
   /** Planlıda m.21/3 peşinat indirimi uygulansın mı */
   applyDownPaymentReduction: boolean;
@@ -67,13 +79,13 @@ export interface SfResult {
   maxInstallment: number;
   /** İlk ay gereken nakit: peşinat + ilk taksit + ilk ücret taksiti */
   upfrontCash: number;
-  /** %40 süre şartının dolduğu ay (planlıda peşinat indirimi dahil) */
+  /** Süre şartının dolduğu ay (planlıda peşinat indirimi dahil) */
   durationRuleMonth: number;
-  /** %40 tasarruf şartının dolduğu ay */
+  /** Tasarruf şartının (SF_RULES.savingsRatioPct) dolduğu ay */
   savingsRuleMonth: number;
-  /** Planlı: yasal en erken teslim. Çekilişli: kurada çıkmayanlar için %40/%40 noktası */
+  /** Planlı: yasal en erken teslim. Çekilişli: kurada çıkmayanlar için tasarruf+süre şartının dolduğu ay */
   ruleMonth: number;
-  /** Seçilebilir en erken ay (planlı: ruleMonth; çekilişli: 5) */
+  /** Seçilebilir en erken ay (çekilişsiz eşit plan: süre şartı + 180 gün; artan plan: ruleMonth; çekilişli: SF_RULES.minMonths) */
   minDeliveryMonth: number;
   deliveryMonth: number;
   savingsAtDelivery: number;
@@ -84,13 +96,32 @@ export interface SfResult {
   cashOutUntilDelivery: number;
   /** Çekilişlide taban şartı nedeniyle tahsisat öncesi taksit yükseltildi mi */
   floorApplied: boolean;
+  /** Müşteri bazlı planda en düşük taksit ≥ en yüksek taksit / 3 şartı sağlanıyor mu (1.7.2026) */
+  installmentRatioOk: boolean;
+  /** Seçilen teslim ayı için teslime kadar taksit yükseltildi mi (hedef teslim planı) */
+  frontLoaded: boolean;
+  /** Girilen planın (eşit/artan taksit) kendi başına ulaştığı en erken teslim ayı */
+  naturalDeliveryMonth: number;
 }
 
 const EPS = 1e-6;
-export const SF_SAVINGS_RATIO = 0.4;
-export const SF_DURATION_RATIO_NUM = 4; // 4/10 — tamsayı aritmetiği (0.4*55 kayan nokta hatası vermesin)
-export const SF_DURATION_RATIO_DEN = 10;
-export const SF_MIN_PAYMENTS = 5;
+/** Yürürlükteki kural seti (bkz. dosya başı). Mevzuat değişince YALNIZ burası ve testler güncellenir. */
+export const SF_RULES = {
+  asOf: '2026-11-29',
+  /** Tahsisat için asgari tasarruf / sözleşme tutarı (1.7.2026: %40 → %45) */
+  savingsRatioPct: 45,
+  /** Tahsisat için asgari süre / vade (Yönetmelik m.21/2) — tamsayı aritmetiği için yüzde */
+  durationRatioPct: 40,
+  /** En erken teslim: 180 gün (1.7.2026: 150 → 180) ≈ 6 ay; ayrıca en az 5 tasarruf ödemesi */
+  minMonths: 6,
+  minPayments: 5,
+  /** Müşteri bazlı planda en yüksek taksit / en düşük taksit ≤ 3 (peşinat hariç) */
+  maxInstallmentRatio: 3,
+  /** Kurul Kararı 11537 (1.10.2026): bu tutarın üstü çekilişli yapılamaz */
+  highAmount: { tasit: 5_000_000, konut: 12_500_000, isyeri: 12_500_000 },
+  /** Kurul Kararı 11537 (1.10.2026): azami sözleşme tutarı */
+  maxAmount: { tasit: 6_250_000, konut: 62_500_000, isyeri: 62_500_000 },
+} as const;
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
@@ -113,7 +144,7 @@ export function computeSavingsFinance(input: SfInput): SfResult {
   const empty: SfResult = {
     valid: false, rows: [], term: n, fee: 0, totalInstallments: 0, totalPaid: 0, firstInstallment: 0, lastInstallment: 0,
     maxInstallment: 0, upfrontCash: 0, durationRuleMonth: 0, savingsRuleMonth: 0, ruleMonth: 0, minDeliveryMonth: 0,
-    deliveryMonth: 0, savingsAtDelivery: 0, financedAtDelivery: 0, monthsAfterDelivery: 0, cashOutUntilDelivery: 0, floorApplied: false,
+    deliveryMonth: 0, savingsAtDelivery: 0, financedAtDelivery: 0, monthsAfterDelivery: 0, cashOutUntilDelivery: 0, floorApplied: false, installmentRatioOk: true, frontLoaded: false, naturalDeliveryMonth: 0,
   };
   if (F <= 0 || n <= 0) return empty;
 
@@ -139,32 +170,42 @@ export function computeSavingsFinance(input: SfInput): SfResult {
   const cumPre: number[] = [];
   pre.reduce((acc, a, i) => { cumPre[i] = acc + a; return cumPre[i]; }, D);
 
-  // %40 tasarruf şartı
+  // Tasarruf şartı (SF_RULES.savingsRatioPct)
   let savingsRuleMonth = n;
   for (let t = 1; t <= n; t++) {
-    if (cumPre[t - 1] >= SF_SAVINGS_RATIO * F - EPS) { savingsRuleMonth = t; break; }
+    if (cumPre[t - 1] >= (SF_RULES.savingsRatioPct / 100) * F - EPS) { savingsRuleMonth = t; break; }
   }
-  // %40 süre şartı (planlıda peşinat oranı kadar azaltılabilir)
-  const reduce = !cekilisli && input.applyDownPaymentReduction ? D / F : 0;
-  const durationRuleMonth = Math.max(1, Math.ceil((SF_DURATION_RATIO_NUM * n * (1 - reduce)) / SF_DURATION_RATIO_DEN - 1e-9));
-  const minPay = Math.min(SF_MIN_PAYMENTS, n);
-  const ruleMonth = Math.min(n, Math.max(durationRuleMonth, savingsRuleMonth, minPay));
-  const minDeliveryMonth = cekilisli ? minPay : ruleMonth;
+  // %40 süre şartı. Planlıda peşinat indirimi (m.21/3, sektör uygulaması): vade × (%40 − peşinat/tutar).
+  const reducePct = !cekilisli && input.applyDownPaymentReduction ? (100 * D) / F : 0;
+  const durationRuleMonth = Math.max(1, Math.ceil((n * Math.max(0, SF_RULES.durationRatioPct - reducePct)) / 100 - 1e-9));
+  const minMonth = Math.min(Math.max(SF_RULES.minMonths, SF_RULES.minPayments), n);
+  const ruleMonth = Math.min(n, Math.max(durationRuleMonth, savingsRuleMonth, minMonth));
+  // Hedef teslim (yalnız çekilişsiz + eşit plan): kullanıcı eşit planın doğal teslim ayından DAHA ERKEN bir ay seçerse
+  // teslime kadar taksit, o aya kadar tasarruf şartını dolduracak şekilde yükseltilir; kalan borç sonraki aylara eşit
+  // bölünür. Mutlak alt sınır: süre şartı + 180 gün. 1/3 taksit kuralı installmentRatioOk ile denetlenir.
+  const canFrontLoad = !cekilisli && plan === 'esit';
+  const absMinMonth = Math.min(n, Math.max(durationRuleMonth, minMonth));
+  const minDeliveryMonth = cekilisli ? minMonth : canFrontLoad ? Math.min(absMinMonth, ruleMonth) : ruleMonth;
   const wanted = input.deliveryMonth ?? ruleMonth;
   const t = clamp(Math.round(wanted), minDeliveryMonth, n);
 
-  // Teslim sonrası: kalan borç kalan aylara eşit (çekilişli) ya da planlandığı gibi (planlı; toplam zaten tutar)
-  const savingsAtDelivery = cumPre[t - 1];
-  const debtAtDelivery = Math.max(0, F - savingsAtDelivery);
-  const post: number[] = [];
-  if (n > t) {
-    if (cekilisli) {
-      for (let i = t; i < n; i++) post.push(debtAtDelivery / (n - t));
-    } else {
-      for (let i = t; i < n; i++) post.push(pre[i]);
-    }
+  let installments: number[];
+  let frontLoaded = false;
+  if (canFrontLoad && t < ruleMonth && t < n) {
+    const need = Math.max(0, (SF_RULES.savingsRatioPct / 100) * F - D);
+    const aPre = Math.max(need / t, principal / n);
+    const aPost = Math.max(0, principal - aPre * t) / (n - t);
+    installments = [...Array.from({ length: t }, () => aPre), ...Array.from({ length: n - t }, () => aPost)];
+    frontLoaded = true;
+  } else {
+    // Teslim sonrası: kalan borç kalan aylara eşit (çekilişli) ya da planlandığı gibi (planlı; toplam zaten tutar)
+    const debt = Math.max(0, F - cumPre[t - 1]);
+    const post: number[] = [];
+    for (let i = t; i < n; i++) post.push(cekilisli ? debt / (n - t) : pre[i]);
+    installments = [...pre.slice(0, t), ...post];
   }
-  const installments = [...pre.slice(0, t), ...post];
+  const savingsAtDelivery = D + installments.slice(0, t).reduce((x, y) => x + y, 0);
+  const debtAtDelivery = Math.max(0, F - savingsAtDelivery);
 
   const fee = (F * Math.max(0, input.feeRatePct)) / 100;
   const k = clamp(Math.floor(input.feeInstallments) || 1, 1, n);
@@ -181,6 +222,9 @@ export function computeSavingsFinance(input: SfInput): SfResult {
   }
 
   const nonZero = installments.filter((a) => a > EPS);
+  const minInst = nonZero.length ? Math.min(...nonZero) : 0;
+  const maxInst = installments.reduce((x, y) => Math.max(x, y), 0);
+  const installmentRatioOk = cekilisli || minInst <= EPS || maxInst <= minInst * SF_RULES.maxInstallmentRatio + EPS;
   return {
     valid: true,
     rows,
@@ -202,6 +246,9 @@ export function computeSavingsFinance(input: SfInput): SfResult {
     monthsAfterDelivery: n - t,
     cashOutUntilDelivery,
     floorApplied,
+    installmentRatioOk,
+    frontLoaded,
+    naturalDeliveryMonth: ruleMonth,
   };
 }
 

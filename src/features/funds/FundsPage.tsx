@@ -17,7 +17,7 @@ import { formatRelative } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { resolveFundRisk } from '@/lib/fundRisk';
-import { liquidationOf, subscribeSpkRegistry } from '@/data/liquidatedManagers';
+import { liquidationOf, isLiquidatedFund, subscribeSpkRegistry } from '@/data/liquidatedManagers';
 import { EligibilityBadge } from '@/components/domain/EligibilityBadge';
 import { eligibilityOf } from '@/lib/investorEligibility';
 import { SeoHead } from '@/components/seo/SeoHead';
@@ -26,7 +26,7 @@ type SortKey = keyof Pick<FundPerformance, 'day' | 'week' | 'month' | 'threeMont
 
 export function FundsPage() {
   // 24 Eki 2026: SPK yetki kaydı (Faaliyette olmayan kurucular) yüklenince satır etiketleri güncellensin
-  const [, setSpkTick] = useState(0);
+  const [spkTick, setSpkTick] = useState(0);
   useEffect(() => subscribeSpkRegistry(() => setSpkTick((t) => t + 1)), []);
   const watched = useLiveQuery(() => fundsRepo.list(), []) ?? [];
   const watchedCodes = useMemo(() => new Set(watched.map((f) => f.code)), [watched]);
@@ -52,10 +52,13 @@ export function FundsPage() {
   const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
   const [brokerFilter, setBrokerFilter] = useState<string[]>([]);
   // 28 Eki 2026: yatırımcı uygunluğu filtresi (SPK 50 milyon TL nitelikli yatırımcı eşiği) — kalıcı tercih
-  const [eligFilter, setEligFilter] = useState<'all' | 'genel' | 'nitelikli'>(() => {
+  // 29 Kas 2026: 'tasfiye' — tasfiye halindeki / faaliyeti durdurulan kurucuların fonları genel listelerden ÇIKARILDI,
+  // yalnız bu sekmede gösterilir (kullanıcı talebi). 'tasfiye' tercihi kalıcı yapılmaz (sayfa tasfiye listesiyle açılmasın).
+  const [eligFilter, setEligFilter] = useState<'all' | 'genel' | 'nitelikli' | 'tasfiye'>(() => {
     try { const v = localStorage.getItem('iq.funds.elig'); return v === 'genel' || v === 'nitelikli' ? v : 'all'; } catch { return 'all'; }
   });
-  useEffect(() => { try { localStorage.setItem('iq.funds.elig', eligFilter); } catch { /* noop */ } }, [eligFilter]);
+  useEffect(() => { if (eligFilter === 'tasfiye') return; try { localStorage.setItem('iq.funds.elig', eligFilter); } catch { /* noop */ } }, [eligFilter]);
+  const showLiquidated = eligFilter === 'tasfiye';
   const PAGE_SIZE = 50;
   const [liveFunds, setLiveFunds] = useState<FundPerformance[] | null>(null);
   const [feedUpdatedAt, setFeedUpdatedAt] = useState<string | null>(null);
@@ -101,24 +104,34 @@ export function FundsPage() {
     }
     // 'tefas' tab: tefasOpen=true olanlar (default true varsayilir geriye uyumluluk icin)
     // 'serbest' tab: tefasOpen=false olanlar (Nitelikli yatirimci fonlari)
+    // Tasfiye ayrımı: genel listelerde tasfiye fonları yok; 'Tasfiye' sekmesinde yalnız onlar var.
+    // (Takipte sekmesi kullanıcının kendi listesidir — tasfiye fonu gizlenmez, kırmızı satırla işaretlenir.)
+    const scope = (f: FundPerformance) => isLiquidatedFund(f.name) === showLiquidated;
     if (tab === 'tefas') {
-      return source.filter((f) => f.tefasOpen !== false);
+      return source.filter((f) => f.tefasOpen !== false && scope(f));
     }
     if (tab === 'serbest') {
-      return source.filter((f) => f.tefasOpen === false);
+      return source.filter((f) => f.tefasOpen === false && scope(f));
     }
     return source;
-  }, [tab, watched, liveFunds]);
+    // spkTick: SPK kaydı yüklenince tasfiye eşleşmesi değişir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, watched, liveFunds, showLiquidated, spkTick]);
 
   // 3 tab sayaclari — header'da rozet olarak gosterilir.
   const tabCounts = useMemo(() => {
     const source = liveFunds ?? [];
+    const active = source.filter((f) => !isLiquidatedFund(f.name));
     return {
-      tefas: source.filter((f) => f.tefasOpen !== false).length,
-      serbest: source.filter((f) => f.tefasOpen === false).length,
+      tefas: active.filter((f) => f.tefasOpen !== false).length,
+      serbest: active.filter((f) => f.tefasOpen === false).length,
       watched: watched.length,
+      // Tasfiye sayacı: etkin sekmedeki (TEFAS Açık / Kapalı) tasfiye fonları; Takipte'de kullanıcının listesindekiler
+      tasfiye: (tab === 'watched' ? watched : source.filter((f) => (tab === 'serbest' ? f.tefasOpen === false : f.tefasOpen !== false)))
+        .filter((f) => isLiquidatedFund(f.name)).length,
     };
-  }, [liveFunds, watched]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveFunds, watched, tab, spkTick]);
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -164,7 +177,8 @@ export function FundsPage() {
     const q = search.trim().toLowerCase();
     return universe.filter((f) => {
       if (categoryFilter.length > 0 && !categoryFilter.includes((f.category ?? '').trim())) return false;
-      if (eligFilter !== 'all' && eligibilityOf(f.name, f.category).kind !== eligFilter) return false;
+      if (eligFilter === 'tasfiye') { if (!isLiquidatedFund(f.name)) return false; }
+      else if (eligFilter !== 'all' && eligibilityOf(f.name, f.category).kind !== eligFilter) return false;
       if (brokerFilter.length > 0) {
         const b = extractBroker(f.name);
         if (!b || !brokerFilter.includes(b)) return false;
@@ -314,9 +328,10 @@ export function FundsPage() {
           {/* Yatırımcı uygunluğu: Genel / Nitelikli (serbest, özel, GYF, GSYF) */}
           <div className="inline-flex h-8 items-center rounded-lg border border-border bg-bg-card p-0.5 text-[11px]" role="radiogroup" aria-label="Yatırımcı uygunluğu"
             title="SPK 26 Eki 2026: nitelikli yatırımcı eşiği 50 milyon TL. Serbest/özel fonlar yalnız nitelikli yatırımcıya satılır.">
-            {([['all', 'Tüm fonlar'], ['genel', 'Genel yatırımcı'], ['nitelikli', 'Nitelikli']] as const).map(([k, l]) => (
-              <button key={k} type="button" role="radio" aria-checked={eligFilter === k} onClick={() => { setEligFilter(k); setCurrentPage(1); }}
-                className={cn('h-7 rounded-md px-2.5 font-medium transition', eligFilter === k ? (k === 'nitelikli' ? 'bg-warning/20 text-warning' : 'bg-accent/15 text-accent') : 'text-fg-2 hover:text-fg')}>
+            {([['all', 'Tüm fonlar'], ['genel', 'Genel yatırımcı'], ['nitelikli', 'Nitelikli'], ['tasfiye', `Tasfiye (${tabCounts.tasfiye})`]] as const).map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={eligFilter === k} onClick={() => { setEligFilter(k); setCurrentPage(1); if (k === 'tasfiye') { setCategoryFilter([]); setBrokerFilter([]); } }}
+                title={k === 'tasfiye' ? 'Tasfiye halindeki veya faaliyeti durdurulan kurucuların fonları — genel listelerde gösterilmez' : undefined}
+                className={cn('h-7 rounded-md px-2.5 font-medium transition', eligFilter === k ? (k === 'tasfiye' ? 'bg-danger/20 text-danger' : k === 'nitelikli' ? 'bg-warning/20 text-warning' : 'bg-accent/15 text-accent') : 'text-fg-2 hover:text-fg')}>
                 {l}
               </button>
             ))}
@@ -337,6 +352,16 @@ export function FundsPage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Tasfiye sekmesi açıklaması */}
+      {showLiquidated && (
+        <div className="mb-4 rounded-xl border border-danger/40 bg-danger/5 p-3 text-xs text-fg-2">
+          <b className="text-danger">Tasfiye / faaliyeti durdurulan fonlar.</b>{' '}
+          Kurucusu hakkında SPK tasfiye ya da faaliyet durdurma kararı bulunan veya adı "TASFİYE" içeren fonlar yalnız bu sekmede listelenir;
+          Tüm fonlar, Genel yatırımcı ve Nitelikli listelerinde gösterilmez. Bu fonlarda alım-satım kısıtlı olabilir; getiri sütunları geçmiş veridir.
+          Kaynak: SPK portföy yönetim şirketleri kaydı ve SPK Bülteni.
         </div>
       )}
 
@@ -423,8 +448,8 @@ export function FundsPage() {
       ) : sorted.length === 0 ? (
         <EmptyState
           icon={<Landmark size={28} />}
-          title={!feedConfigured ? 'Veri bekleniyor' : tab === 'watched' ? 'Takipte fon yok' : 'Eşleşme yok'}
-          description={!feedConfigured ? 'TEFAS feed kurulumu tamamlanmalı.' : tab === 'watched' ? 'Üstteki "Tüm Fonlar"a geç, yıldıza basarak fon ekle.' : 'Arama veya kategori filtresini gevşet.'}
+          title={!feedConfigured ? 'Veri bekleniyor' : showLiquidated ? 'Tasfiye halinde fon yok' : tab === 'watched' ? 'Takipte fon yok' : 'Eşleşme yok'}
+          description={!feedConfigured ? 'TEFAS feed kurulumu tamamlanmalı.' : showLiquidated ? 'Bu sekmede tasfiye halinde ya da faaliyeti durdurulmuş kurucuya ait fon bulunmuyor.' : tab === 'watched' ? 'Üstteki "Tüm Fonlar"a geç, yıldıza basarak fon ekle.' : 'Arama veya kategori filtresini gevşet.'}
         />
       ) : (
         <>

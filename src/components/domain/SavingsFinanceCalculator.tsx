@@ -14,10 +14,11 @@ import { computeSavingsFinance, savingsFinanceTimeValue, SF_RULES, type SfInput,
 type Kind = 'konut' | 'tasit' | 'isyeri';
 
 const KINDS: Record<Kind, { label: string; icon: typeof Home; amount: number; down: number; term: number; maxTerm: number; target: string }> = {
-  konut: { label: 'Konut', icon: Home, amount: 3_000_000, down: 300_000, term: 60, maxTerm: 240, target: 'konutun' },
-  tasit: { label: 'Taşıt', icon: Car, amount: 1_000_000, down: 100_000, term: 30, maxTerm: 120, target: 'taşıtın' },
-  isyeri: { label: 'İş Yeri', icon: Store, amount: 3_000_000, down: 300_000, term: 60, maxTerm: 240, target: 'iş yerinin' },
+  konut: { label: 'Konut', icon: Home, amount: 3_000_000, down: 0, term: 60, maxTerm: 240, target: 'konutun' },
+  tasit: { label: 'Taşıt', icon: Car, amount: 1_000_000, down: 0, term: 30, maxTerm: 120, target: 'taşıtın' },
+  isyeri: { label: 'İş Yeri', icon: Store, amount: 3_000_000, down: 0, term: 60, maxTerm: 240, target: 'iş yerinin' },
 };
+// 29 Kas 2026 (kullanıcı kararı): peşinat varsayılanı 0 — kullanıcı kendi peşinatını girer.
 const MIN_TERM = 10;
 const DEFAULT_FEE_PCT = 7; // 29 Kas 2026: örnek piyasa teklifi (1.000.000 TL → 70.000 TL). Mevzuatta sabit oran yok; sözleşmeden girilir.
 

@@ -394,7 +394,7 @@ function parseTRNumber(raw: string): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
-function Field({
+export function Field({
   label,
   suffix,
   value,
@@ -464,7 +464,7 @@ function Field({
   );
 }
 
-function StatChip({ label, value, accent, muted }: { label: string; value: string; accent?: boolean; muted?: boolean }) {
+export function StatChip({ label, value, accent, muted }: { label: string; value: string; accent?: boolean; muted?: boolean }) {
   return (
     <div className={cn(
       'rounded-md px-2 py-1.5',
@@ -478,7 +478,7 @@ function StatChip({ label, value, accent, muted }: { label: string; value: strin
   );
 }
 
-function ResultCard({ icon, label, value, suffix, color }: {
+export function ResultCard({ icon, label, value, suffix, color }: {
   icon: React.ReactNode;
   label: string;
   value: string;

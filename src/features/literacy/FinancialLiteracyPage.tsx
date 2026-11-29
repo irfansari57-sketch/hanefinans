@@ -1,12 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   BookOpen, TrendingUp, Landmark, Activity, ShieldAlert, Bitcoin, Calculator, GraduationCap,
-  Search, ExternalLink, ChevronRight, Briefcase, Wallet, FileSpreadsheet,
+  Search, ExternalLink, ChevronRight, Briefcase, Wallet, FileSpreadsheet, PiggyBank,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BESCalculator } from '@/components/domain/BESCalculator';
 import { LoanCalculator } from '@/components/domain/LoanCalculator';
 import { DepositCalculator } from '@/components/domain/DepositCalculator';
+import { SavingsFinanceCalculator } from '@/components/domain/SavingsFinanceCalculator';
 import { cn } from '@/lib/utils';
 import { SeoHead } from '@/components/seo/SeoHead';
 
@@ -451,6 +452,66 @@ const TOPICS: Topic[] = [
     ],
   },
   {
+    slug: 'tasarruf-finansman',
+    title: 'Tasarruf Finansmanı Hesapla',
+    icon: PiggyBank,
+    tone: 'success',
+    description:
+      'Faizsiz ev, taşıt ve iş yeri finansmanı (tasarruf finansman şirketleri) hesaplayıcısı. Çekilişli/çekilişsiz model, peşinat, organizasyon ücreti, teslim ayı ve paranın zaman değeri.',
+    videoQuery: 'tasarruf finansman sistemi nasıl çalışır çekilişli çekilişsiz',
+    bullets: [
+      'Faiz veya kâr payı yoktur; maliyet kalemi organizasyon ücretidir (sözleşme tutarının yüzdesi, şirkete göre değişir)',
+      'Toplam ödeme = finansman tutarı + organizasyon ücreti; taksit = (tutar − peşinat) ÷ vade',
+      'Teslim (tahsisat) için yasal şart: tutarın %40\'ı kadar birikim + sürenin %40\'ı; kura ve peşinat indiriminde ayrıca en az 5 ödeme ve 150 gün',
+      'Çekilişsiz (planlı) modelde peşinat, %40 süreyi peşinat oranı kadar kısaltabilir; çekilişlide kısaltmaz',
+      'Çekilişlide kurada çıkan 5. aydan itibaren teslim alabilir; teslime kadar taksit tutar ÷ vade\'den az olamaz',
+      'Cayma: 14 gün içinde organizasyon ücreti dahil tam iade. Sonraki fesihte ücret iade edilmez, birikim en geç 60 günde ödenir',
+      'Sözleşme tutarı sabittir: teslime kadar fiyatlar artarsa aradaki farkı kendin tamamlarsın',
+      'Birikimler mevduat sigortası (TMSF) benzeri kamusal bir sigorta kapsamında değildir',
+    ],
+    keyTerms: [
+      { term: 'Tahsisat', def: 'Finansmanın kullandırılması: sözleşme tutarının satıcıya ödenmesi (teslim).' },
+      { term: 'Organizasyon Ücreti', def: 'Şirketin tasarruf finansman faaliyeti ve fon havuzu yönetimi karşılığı aldığı ücret. Peşinat değildir; birikime sayılmaz.' },
+      { term: 'Tasarruf Dönemi', def: 'Sözleşmeden tahsisata kadar geçen birikim süresi. Fesih hakkı bu dönemin sonuna kadar kullanılabilir.' },
+      { term: 'Finansman Dönemi', def: 'Tahsisattan sonra kalan borcun taksitlerle geri ödendiği süre. Alınan varlık genellikle ipotek/rehinle teminat gösterilir.' },
+      { term: 'Çekilişsiz (Müşteri Bazlı)', def: 'Teslim tarihinin sözleşmede baştan belli olduğu planlı model.' },
+      { term: 'Çekilişli', def: 'Grup içinde her ay kurayla bir kişiye tahsisat yapılan model.' },
+      { term: 'Cayma Hakkı', def: 'Sözleşmeden sonraki 14 gün içinde gerekçesiz, kesintisiz vazgeçme hakkı.' },
+      { term: 'Tasarruf Fon Havuzu', def: 'Müşteri birikimleri ve geri ödemelerden oluşan, şirketin kendi hesaplarından ayrı tutulan havuz.' },
+    ],
+    externalLinks: [
+      { label: 'BDDK — Lisanslı Tasarruf Finansman Şirketleri', url: 'https://www.bddk.org.tr/Kurulus/Liste/89' },
+      { label: 'BDDK — Tasarruf Finansman SSS', url: 'https://www.bddk.org.tr/Sss/Liste/117' },
+      { label: 'BDDK — 6361 sayılı Kanuna İlişkin Düzenlemeler', url: 'https://www.bddk.org.tr/Mevzuat/Liste/52' },
+    ],
+    sections: [
+      {
+        heading: 'Tasarruf finansmanı nedir, nasıl çalışır?',
+        body: 'Tasarruf finansmanı; konut, çatılı iş yeri veya taşıt edinmek için **önce belirli bir süre birikim yapıp sonra faizsiz finansman kullanma** esasına dayanan sistemdir. Müşteriler aslında birbirini finanse eder: bir kısmı birikim yaparken sırası gelen finansmanını alır; şirket bu organizasyonu ve havuzdaki fonu yönetir, karşılığında **organizasyon ücreti** alır. Sistem, Mart 2021\'den itibaren **6361 sayılı Kanun** kapsamında **BDDK** lisans ve denetimine tabidir; lisanssız faaliyet suçtur. Hizmet yalnızca yurt içinde tescilli konut, çatılı iş yeri ve taşıt alımı için verilebilir. Sözleşmeden en az bir gün önce şirketin sana **ön bilgilendirme formu** vermesi zorunludur — hesaplayıcıdaki rakamları o formdaki değerlerle karşılaştır.',
+      },
+      {
+        heading: 'Çekilişsiz (planlı) ve çekilişli model',
+        body: '**Çekilişsiz (müşteri bazlı) model:** Teslim tarihin sözleşmede baştan bellidir. Belirsizlik yoktur; karşılığında yasal asgari bekleme süresi kadar birikim yaparsın. Peşinat verirsen süre kısalabilir. **Çekilişli model:** Aynı tutar ve vadeye sahip kişiler grup oluşturur; her ay kura çekilir ve o ay bir kişi finansmanını alır. Kurada erken çıkan, çok az birikimle finansmana ulaşır; geç çıkan uzun süre bekler. Yani çekilişli modelde aynı sözleşmenin sana gerçek maliyeti **şansa bağlıdır** — hesaplayıcıdaki "kura senaryoları" tablosu bu farkı gösterir. Çekilişlide kural olarak teslime kadar ödenen her taksit, sözleşme tutarının vadeye bölümünden az olamaz ve peşinat bekleme süresini kısaltmaz. Yüksek tutarlı sözleşmeler (2025 düzenlemesinde konut ve iş yeri için 5 milyon TL, taşıt için 2 milyon TL üstü; her yıl yeniden değerleme oranında artar) çekilişli yapılamaz.',
+      },
+      {
+        heading: 'Teslim ne zaman? %40 kuralı',
+        body: 'Yönetmeliğe göre şirketin tahsisat yapabilmesi için iki şart birlikte aranır: **(1)** sözleşme tutarının **%40\'ı kadar tasarruf** yapılmış olması, **(2)** öngörülen sözleşme süresinin **%40\'ına ulaşılması**. Çekilişli modelde kurada çıkan müşteri ile çekilişsiz modelde peşinat indiriminden yararlanan müşteri için ayrıca en az **5 tasarruf ödemesi** ve sözleşmeden itibaren **150 gün** şartı aranır. **Örnek:** 1.000.000 TL, 30 ay vade, 100.000 TL peşinat → taksit 30.000 TL. Süre şartı 30 × %40 = 12. ayda, birikim şartı (100.000 + 10 × 30.000 = 400.000 TL) 10. ayda dolar; teslim en erken **12. ayda** olur. Çekilişsiz modelde peşinat, %40 süreyi peşinatın tutara oranı kadar kısaltabilir (örnekte 12 × 0,90 ≈ 11. ay) — bunu uygulayıp uygulamamak şirketin ürününe bağlıdır. Sonradan yapılan ara ödemeler teslim tarihini öne çekmez. **Dikkat:** Bunlar yasal asgarilerdir; şirketler daha geç bir tarih (örneğin vade ortası) öngörebilir. Tahsisat, sözleşmedeki tarihten itibaren 10 iş günü içinde satıcının hesabına ödenir; ekspertiz ve tapu/ruhsat işlemleri için ek süre payı bırak.',
+      },
+      {
+        heading: 'Gerçek maliyet: organizasyon ücreti ve paranın zaman değeri',
+        body: '"Faizsiz" olması "bedelsiz" olduğu anlamına gelmez. Üç maliyet kalemi vardır. **(1) Organizasyon ücreti:** Sözleşme tutarının belirli bir yüzdesidir, peşin veya taksitle ödenir ve birikimine sayılmaz. Mevzuatta sabit bir oran yoktur; şirketler arasında fark eder. **(2) Bekleme döneminin getiri kaybı:** Teslime kadar yatırdığın peşinat ve taksitler getiri sağlamaz. Aynı parayı mevduat, para piyasası fonu gibi bir araçta tutsaydın getiri elde ederdin. Buna karşılık teslimden sonra kalan borcu faizsiz ödersin; bu da senin lehine bir zaman değeri yaratır. Hesaplayıcıdaki **"bugünkü değerle net maliyet"** bu iki etkiyi ve ücreti tek rakamda toplar. **(3) Fiyat artışı riski:** Sözleşme tutarı TL olarak sabittir. Bugün 1.000.000 TL\'ye alınabilen bir araç, yıllık %30 fiyat artışıyla 12 ay sonra 1.300.000 TL olur; aradaki 300.000 TL\'yi kendin tamamlaman gerekir. Tasarruf döneminde sözleşme tutarını artırma hakkın vardır (fark için ek organizasyon ücreti ödenir). Ayrıca teslimde **ekspertiz, ipotek/rehin, sigorta** gibi masraflar çıkar.',
+      },
+      {
+        heading: 'Cayma, fesih ve güvence',
+        body: '**Cayma hakkı:** Sözleşmeyi imzaladıktan sonraki **14 gün** içinde gerekçe göstermeden cayabilirsin; organizasyon ücreti dahil ödediğin her şey 14 gün içinde kesintisiz iade edilir. **Fesih:** 14 günden sonra, tasarruf dönemi bitene kadar sözleşmeyi feshedebilirsin. Bu durumda **organizasyon ücreti iade edilmez**; birikimin ise talep tarihinden itibaren **en geç 60 gün** içinde ödenir (30 Mayıs 2025 değişikliğinden önce bu süre 6 aydı — eski tarihli kaynaklarda hâlâ 6 ay yazabilir). Tasarruf döneminde senden ipotek, rehin veya senet istenemez. **Güvence:** Tasarruf fon havuzu şirketin kendi hesaplarından ayrı tutulur, başka amaçla kullanılamaz ve haczedilemez; şirketin tasfiyesi halinde süreç BDDK\'nın atayacağı tasfiye komisyonunca yürütülebilir. Ancak BDDK\'nın açıkça belirttiği gibi birikimler **herhangi bir kamusal sigorta mekanizması kapsamında değildir** — mevduattaki TMSF güvencesinin benzeri yoktur. Şirketin lisanslı olup olmadığını yalnızca BDDK\'nın resmî listesinden kontrol et.',
+      },
+      {
+        heading: 'Banka kredisi ve katılım bankasından farkı',
+        body: '**Banka kredisi / katılım bankası finansmanı:** Varlığı hemen alırsın; karşılığında faiz veya kâr payı ödersin. Gelir belgesi ve genellikle peşinat (konutta ekspertiz değerinin belirli bir oranı) gerekir. **Tasarruf finansmanı:** Faiz/kâr payı ödemezsin; karşılığında organizasyon ücreti öder ve **beklersin**. Bekleme süresince fiyat artışı riskini sen taşırsın. Hangisinin sana daha düşük maliyetli olduğu; bekleyebileceğin süreye, fiyat artışı beklentine ve birikimini değerlendirebileceğin getiriye bağlıdır — bu yüzden iki hesaplayıcıyı (Finansman ve Tasarruf Finansmanı) aynı tutar için birlikte çalıştırıp toplam ödeme ile bugünkü değerle maliyeti karşılaştırmak en sağlıklı yoldur. **İmzadan önce kontrol listesi:** organizasyon ücreti oranı ve vergiler dahil tutarı · sözleşmedeki kesin veya en geç teslim tarihi · artan taksit varsa artış oranı ve dönemi · teslimdeki ek masraflar · fesihte iade takvimi · şirketin BDDK listesinde yer alması.',
+      },
+    ],
+  },
+  {
     slug: 'mevduat-hesapla',
     title: 'Mevduat Hesapla',
     icon: Landmark,
@@ -528,7 +589,7 @@ const toneClasses: Record<Topic['tone'], string> = {
 };
 
 // İstenen görüntü sırası — Hesaplayıcılar en başta (yüksek pratik değer), gerisi orijinal sırada.
-const PRIORITY_SLUGS = ['finansman-hesapla', 'mevduat-hesapla', 'bes-bireysel-emeklilik'];
+const PRIORITY_SLUGS = ['finansman-hesapla', 'tasarruf-finansman', 'mevduat-hesapla', 'bes-bireysel-emeklilik'];
 const ORDERED_TOPICS = (() => {
   const priority = PRIORITY_SLUGS
     .map((slug) => TOPICS.find((t) => t.slug === slug))
@@ -556,7 +617,7 @@ export function FinancialLiteracyPage() {
 
   return (
     <>
-      <SeoHead title="Finansal Okuryazarlık" description="Borsa, fon, kripto ve bireysel yatırım için başlangıç rehberi. Vergi, BES, risk yönetimi." path="/egitim" />
+      <SeoHead title="Finansal Okuryazarlık" description="Borsa, fon, kripto ve bireysel yatırım için başlangıç rehberi. Kredi, tasarruf finansmanı, mevduat ve BES hesaplayıcıları; vergi ve risk yönetimi." path="/egitim" />
 
       <PageHeader
         title="Finansal Okuryazarlık"
@@ -647,6 +708,9 @@ export function FinancialLiteracyPage() {
 
           {/* Finansman (Kredi) hesaplayıcı — Konut/Taşıt/İhtiyaç sekmeleri */}
           {current.slug === 'finansman-hesapla' && <LoanCalculator />}
+
+          {/* Tasarruf finansmanı (faizsiz, TFŞ) hesaplayıcı — 29 Kas 2026 */}
+          {current.slug === 'tasarruf-finansman' && <SavingsFinanceCalculator />}
 
           {/* Mevduat hesaplayıcı — TL/Döviz/KKM/Altın sekmeleri */}
           {current.slug === 'mevduat-hesapla' && <DepositCalculator />}

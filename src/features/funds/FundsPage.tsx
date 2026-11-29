@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { resolveFundRisk } from '@/lib/fundRisk';
 import { liquidationOf, isLiquidatedFund, subscribeSpkRegistry } from '@/data/liquidatedManagers';
+import { LIQUIDATED_FUND_COUNT, LIQUIDATED_FUNDS_AS_OF } from '@/data/liquidatedFunds';
 import { EligibilityBadge } from '@/components/domain/EligibilityBadge';
 import { eligibilityOf } from '@/lib/investorEligibility';
 import { SeoHead } from '@/components/seo/SeoHead';
@@ -106,7 +107,7 @@ export function FundsPage() {
     // 'serbest' tab: tefasOpen=false olanlar (Nitelikli yatirimci fonlari)
     // Tasfiye ayrımı: genel listelerde tasfiye fonları yok; 'Tasfiye' sekmesinde yalnız onlar var.
     // (Takipte sekmesi kullanıcının kendi listesidir — tasfiye fonu gizlenmez, kırmızı satırla işaretlenir.)
-    const scope = (f: FundPerformance) => isLiquidatedFund(f.name) === showLiquidated;
+    const scope = (f: FundPerformance) => isLiquidatedFund(f.name, f.code) === showLiquidated;
     if (tab === 'tefas') {
       return source.filter((f) => f.tefasOpen !== false && scope(f));
     }
@@ -121,14 +122,14 @@ export function FundsPage() {
   // 3 tab sayaclari — header'da rozet olarak gosterilir.
   const tabCounts = useMemo(() => {
     const source = liveFunds ?? [];
-    const active = source.filter((f) => !isLiquidatedFund(f.name));
+    const active = source.filter((f) => !isLiquidatedFund(f.name, f.code));
     return {
       tefas: active.filter((f) => f.tefasOpen !== false).length,
       serbest: active.filter((f) => f.tefasOpen === false).length,
       watched: watched.length,
       // Tasfiye sayacı: etkin sekmedeki (TEFAS Açık / Kapalı) tasfiye fonları; Takipte'de kullanıcının listesindekiler
       tasfiye: (tab === 'watched' ? watched : source.filter((f) => (tab === 'serbest' ? f.tefasOpen === false : f.tefasOpen !== false)))
-        .filter((f) => isLiquidatedFund(f.name)).length,
+        .filter((f) => isLiquidatedFund(f.name, f.code)).length,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveFunds, watched, tab, spkTick]);
@@ -177,7 +178,7 @@ export function FundsPage() {
     const q = search.trim().toLowerCase();
     return universe.filter((f) => {
       if (categoryFilter.length > 0 && !categoryFilter.includes((f.category ?? '').trim())) return false;
-      if (eligFilter === 'tasfiye') { if (!isLiquidatedFund(f.name)) return false; }
+      if (eligFilter === 'tasfiye') { if (!isLiquidatedFund(f.name, f.code)) return false; }
       else if (eligFilter !== 'all' && eligibilityOf(f.name, f.category).kind !== eligFilter) return false;
       if (brokerFilter.length > 0) {
         const b = extractBroker(f.name);
@@ -328,9 +329,9 @@ export function FundsPage() {
           {/* Yatırımcı uygunluğu: Genel / Nitelikli (serbest, özel, GYF, GSYF) */}
           <div className="inline-flex h-8 items-center rounded-lg border border-border bg-bg-card p-0.5 text-[11px]" role="radiogroup" aria-label="Yatırımcı uygunluğu"
             title="SPK 26 Eki 2026: nitelikli yatırımcı eşiği 50 milyon TL. Serbest/özel fonlar yalnız nitelikli yatırımcıya satılır.">
-            {([['all', 'Tüm fonlar'], ['genel', 'Genel yatırımcı'], ['nitelikli', 'Nitelikli'], ['tasfiye', `Tasfiye (${tabCounts.tasfiye})`]] as const).map(([k, l]) => (
+            {([['all', 'Tüm fonlar'], ['genel', 'Genel yatırımcı'], ['nitelikli', 'Nitelikli'], ['tasfiye', `Tasfiye / Kapalı (${tabCounts.tasfiye})`]] as const).map(([k, l]) => (
               <button key={k} type="button" role="radio" aria-checked={eligFilter === k} onClick={() => { setEligFilter(k); setCurrentPage(1); if (k === 'tasfiye') { setCategoryFilter([]); setBrokerFilter([]); } }}
-                title={k === 'tasfiye' ? 'Tasfiye halindeki veya faaliyeti durdurulan kurucuların fonları — genel listelerde gösterilmez' : undefined}
+                title={k === 'tasfiye' ? 'SPK kararıyla tasfiyeye alınan veya alım satıma kapatılan fonlar — genel listelerde gösterilmez' : undefined}
                 className={cn('h-7 rounded-md px-2.5 font-medium transition', eligFilter === k ? (k === 'tasfiye' ? 'bg-danger/20 text-danger' : k === 'nitelikli' ? 'bg-warning/20 text-warning' : 'bg-accent/15 text-accent') : 'text-fg-2 hover:text-fg')}>
                 {l}
               </button>
@@ -358,10 +359,11 @@ export function FundsPage() {
       {/* Tasfiye sekmesi açıklaması */}
       {showLiquidated && (
         <div className="mb-4 rounded-xl border border-danger/40 bg-danger/5 p-3 text-xs text-fg-2">
-          <b className="text-danger">Tasfiye / faaliyeti durdurulan fonlar.</b>{' '}
-          Kurucusu hakkında SPK tasfiye ya da faaliyet durdurma kararı bulunan veya adı "TASFİYE" içeren fonlar yalnız bu sekmede listelenir;
-          Tüm fonlar, Genel yatırımcı ve Nitelikli listelerinde gösterilmez. Bu fonlarda alım-satım kısıtlı olabilir; getiri sütunları geçmiş veridir.
-          Kaynak: SPK portföy yönetim şirketleri kaydı ve SPK Bülteni.
+          <b className="text-danger">Tasfiye edilen ve alım satıma kapatılan fonlar.</b>{' '}
+          SPK'nın 2026/61 ve 2026/75 sayılı bültenleriyle tasfiyeye alınan {LIQUIDATED_FUND_COUNT} fon (A1 Capital, Atlas, Bulls, Hedef, Pardus, Pusula, Tera)
+          ile A1 Capital, Bulls ve Pardus'un tasfiye dışında kalıp alım satıma kapatılan fonları yalnız bu sekmede listelenir; diğer listelerde gösterilmez.
+          Satırdaki rozet durumu gösterir: <b className="text-danger">Tasfiye</b> ya da <b className="text-danger">İşleme kapalı</b>. Getiri sütunları geçmiş veridir.
+          Liste {new Date(LIQUIDATED_FUNDS_AS_OF).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })} itibarıyladır; kesin durum için SPK bültenleri esastır.
         </div>
       )}
 
@@ -566,9 +568,9 @@ interface FundTableRowProps {
 }
 
 function FundTableRow({ fund, rank, isWatched, onToggle }: FundTableRowProps) {
-  const liq = liquidationOf(fund.name);
+  const liq = liquidationOf(fund.name, fund.code);
   return (
-    <tr className={cn('border-b border-border/60 transition hover:bg-bg-card', liq && 'bg-danger/[0.07] hover:bg-danger/10')} title={liq ? `Tasfiye halinde — ${liq.manager}` : undefined}>
+    <tr className={cn('border-b border-border/60 transition hover:bg-bg-card', liq && 'bg-danger/[0.07] hover:bg-danger/10')} title={liq ? `${liq.status} — ${liq.manager}` : undefined}>
       <td className="sticky left-0 z-10 bg-bg-soft px-2 py-2 text-[11px] text-slate-500 tabular-nums">{rank}</td>
       <td className="sticky left-8 z-10 bg-bg-soft px-2 py-2">
         <div className="flex items-center gap-1.5">

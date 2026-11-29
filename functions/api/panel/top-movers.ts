@@ -66,7 +66,7 @@ async function fetchFunds(): Promise<{ gainers: MoverItem[]; losers: MoverItem[]
       const pct = f.returns?.['1d'];
       if (pct == null || !Number.isFinite(pct) || pct === 0 || Math.abs(pct) > 15) continue;
       if (!f.nav || f.nav <= 0) continue;
-      if (isLiquidatedFund(f.name)) continue; // 24 Eki 2026: tasfiye halindeki kurucuların fonları enlere girmez
+      if (isLiquidatedFund(f.name, f.code)) continue; // 24 Eki 2026: tasfiye/işleme kapalı fonlar enlere girmez (29 Kas: fon kodu listesi)
       if (!asOf && f.date) asOf = f.date;
       items.push({ kod: f.code, ad: f.name, pct, fiyat: f.nav });
     }
@@ -129,7 +129,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, waitUntil })
 
   const cache = (caches as unknown as { default: Cache }).default;
   const cacheUrl = new URL(request.url);
-  cacheUrl.searchParams.set('cv', '4'); // 28 Eki: kripto filtresi + diag
+  cacheUrl.searchParams.set('cv', '5'); // 29 Kas: tasfiye fon kodu listesi (144 fon)
   const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
 
   if (!force) {

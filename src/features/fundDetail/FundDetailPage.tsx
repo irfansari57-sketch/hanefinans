@@ -410,18 +410,20 @@ export function FundDetailPage() {
       )}
       {/* 24 Eki 2026: Tasfiye uyarısı — kurucu SPK tasfiye kapsamındaysa fon TEFAS'ta işlem görmez */}
       {(() => {
-        const liq = liquidationOf(githubData?.name ?? fund.name);
+        const liq = liquidationOf(githubData?.name ?? fund.name, fund.code);
         if (!liq) return null;
         return (
           <div className="mb-4 flex items-start gap-3 rounded-xl border border-danger/50 bg-danger/10 p-3 text-[12px]">
             <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />
             <div>
-              <div className="font-semibold uppercase tracking-wide text-danger">{liq.status === 'Tasfiye' ? 'Tasfiye halinde' : `Kurucu yetkisi: ${liq.status}`}</div>
+              <div className="font-semibold uppercase tracking-wide text-danger">{liq.status === 'Tasfiye' ? 'Tasfiye halinde' : liq.status === 'İşleme kapalı' ? 'Alım satıma kapalı' : `Kurucu yetkisi: ${liq.status}`}</div>
               <p className="mt-0.5 text-fg-2">
                 {liq.manager === 'TASFİYE'
                   ? 'Bu fon TEFAS kayıtlarında tasfiye sürecinde görünüyor.'
                   : liq.status === 'Tasfiye'
-                    ? `Kurucu ${liq.manager} SPK kararıyla tasfiye kapsamına alındı${liq.since ? ` (${liq.since})` : ''}.`
+                    ? `Bu fon SPK kararıyla tasfiyeye alındı (kurucu: ${liq.manager}${liq.since ? `, ${liq.since}` : ''}).`
+                    : liq.status === 'İşleme kapalı'
+                      ? `Kurucu ${liq.manager} fonları SPK kararıyla alım satıma kapatıldı; bu fon tasfiye listesinde değil, kurucunun tasfiyedeki fonlarının tasfiyesi tamamlanınca yeniden işleme açılabilir.`
                     : `Kurucu ${liq.manager} için SPK yetki belgesi durumu "${liq.status}"${liq.since ? ` (${liq.since})` : ''}.`}
                 {' '}Fon TEFAS'ta işlem görmüyor olabilir; gösterilen NAV ve getiriler bilgi amaçlıdır. Pay sahipleri için süreç SPK ve kurucu duyurularıyla yürütülür.
               </p>

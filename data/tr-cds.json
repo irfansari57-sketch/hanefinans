@@ -1,12 +1,12 @@
 {
   "ok": true,
-  "value": 293.19,
+  "value": 286.72,
   "changeAbs": null,
   "changePct": null,
   "changeWindow": null,
-  "asOfDate": "18 Dec 2026 14:45 GMT+0",
+  "asOfDate": "19 Dec 2026 2:45 GMT+0",
   "history": null,
   "source": "worldgovernmentbonds.com",
   "parser": "bps-nearby",
-  "updatedAt": "2026-12-18T20:21:47.180044+00:00"
+  "updatedAt": "2026-12-19T09:54:11.770695+00:00"
 }

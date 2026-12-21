@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-10-28T13:31:50.808778+00:00",
+  "fetchedAt": "2026-12-21T16:14:23.701779+00:00",
   "model": "claude-haiku-4-5-20251001",
   "brokers": [
     {
@@ -8,46 +8,62 @@
       "initials": "İY",
       "colorSeed": "#0ea5e9",
       "sourceUrl": "https://www.isyatirim.com.tr/tr-tr/analiz/Sayfalar/is-yatirimin-onerileri.aspx",
-      "lastUpdate": "2026-10-28",
+      "lastUpdate": "2026-12-21",
       "recommendations": [
+        {
+          "symbol": "BRSAN",
+          "rating": "GÜÇLÜ AL",
+          "targetPrice": 952.0,
+          "stopLoss": null,
+          "thesis": "Mevcut 695.50₺ → hedef 952.00₺ (%37 potansiyel)",
+          "updatedAt": "2026-11-26"
+        },
         {
           "symbol": "MPARK",
           "rating": "GÜÇLÜ AL",
-          "targetPrice": 700.24,
+          "targetPrice": 735.42,
           "stopLoss": null,
-          "thesis": "Mevcut 384.75₺ → hedef 700.24₺ (%82 potansiyel)",
+          "thesis": "Mevcut 450.00₺ → hedef 735.42₺ (%63 potansiyel)",
           "updatedAt": "2025-12-23"
-        },
-        {
-          "symbol": "ASELS",
-          "rating": "GÜÇLÜ AL",
-          "targetPrice": 535.0,
-          "stopLoss": null,
-          "thesis": "Mevcut 340.75₺ → hedef 535.00₺ (%57 potansiyel)",
-          "updatedAt": "2025-01-16"
         },
         {
           "symbol": "THYAO",
           "rating": "GÜÇLÜ AL",
-          "targetPrice": 455.0,
+          "targetPrice": 584.5,
           "stopLoss": null,
-          "thesis": "Mevcut 253.00₺ → hedef 455.00₺ (%80 potansiyel)",
+          "thesis": "Mevcut 339.50₺ → hedef 584.50₺ (%72 potansiyel)",
           "updatedAt": "2026-07-03"
         },
         {
-          "symbol": "TUPRS",
-          "rating": "AL",
-          "targetPrice": 365.25,
+          "symbol": "ASELS",
+          "rating": "GÜÇLÜ AL",
+          "targetPrice": 534.57,
           "stopLoss": null,
-          "thesis": "Mevcut 361.50₺ → hedef 365.25₺ (%1 potansiyel)",
+          "thesis": "Mevcut 358.50₺ → hedef 534.57₺ (%49 potansiyel)",
+          "updatedAt": "2025-01-16"
+        },
+        {
+          "symbol": "TUPRS",
+          "rating": "GÜÇLÜ AL",
+          "targetPrice": 477.0,
+          "stopLoss": null,
+          "thesis": "Mevcut 351.00₺ → hedef 477.00₺ (%36 potansiyel)",
           "updatedAt": "2026-04-09"
+        },
+        {
+          "symbol": "TOASO",
+          "rating": "GÜÇLÜ AL",
+          "targetPrice": 450.0,
+          "stopLoss": null,
+          "thesis": "Mevcut 292.00₺ → hedef 450.00₺ (%54 potansiyel)",
+          "updatedAt": "2026-12-16"
         },
         {
           "symbol": "ASTOR",
           "rating": "GÜÇLÜ AL",
-          "targetPrice": 365.09,
+          "targetPrice": 297.24,
           "stopLoss": null,
-          "thesis": "Mevcut 172.40₺ → hedef 365.09₺ (%112 potansiyel)",
+          "thesis": "Mevcut 145.90₺ → hedef 297.24₺ (%104 potansiyel)",
           "updatedAt": "2025-10-20"
         },
         {
@@ -55,62 +71,50 @@
           "rating": "GÜÇLÜ AL",
           "targetPrice": 195.0,
           "stopLoss": null,
-          "thesis": "Mevcut 127.30₺ → hedef 195.00₺ (%53 potansiyel)",
+          "thesis": "Mevcut 140.80₺ → hedef 195.00₺ (%38 potansiyel)",
           "updatedAt": "2024-07-08"
-        },
-        {
-          "symbol": "ENJSA",
-          "rating": "GÜÇLÜ AL",
-          "targetPrice": 173.54,
-          "stopLoss": null,
-          "thesis": "Mevcut 112.30₺ → hedef 173.54₺ (%55 potansiyel)",
-          "updatedAt": "2026-03-12"
-        },
-        {
-          "symbol": "AKSEN",
-          "rating": "GÜÇLÜ AL",
-          "targetPrice": 117.5,
-          "stopLoss": null,
-          "thesis": "Mevcut 65.10₺ → hedef 117.50₺ (%80 potansiyel)",
-          "updatedAt": "2026-10-02"
         }
       ],
       "portfolio": [
-        {
-          "symbol": "AKSEN",
-          "weight": 10.0
-        },
         {
           "symbol": "ASELS",
           "weight": 12.0
         },
         {
           "symbol": "ASTOR",
-          "weight": 6.0
-        },
-        {
-          "symbol": "ENJSA",
-          "weight": 10.0
-        },
-        {
-          "symbol": "GARAN",
-          "weight": 20.0
-        },
-        {
-          "symbol": "MPARK",
-          "weight": 9.0
-        },
-        {
-          "symbol": "SOKM",
           "weight": 11.0
         },
         {
+          "symbol": "BRSAN",
+          "weight": 11.0
+        },
+        {
+          "symbol": "CCOLA",
+          "weight": 8.0
+        },
+        {
+          "symbol": "ENJSA",
+          "weight": 6.0
+        },
+        {
+          "symbol": "GARAN",
+          "weight": 14.0
+        },
+        {
+          "symbol": "MPARK",
+          "weight": 8.0
+        },
+        {
           "symbol": "THYAO",
-          "weight": 13.0
+          "weight": 12.0
+        },
+        {
+          "symbol": "TOASO",
+          "weight": 11.0
         },
         {
           "symbol": "TUPRS",
-          "weight": 9.0
+          "weight": 7.0
         }
       ],
       "ok": true
@@ -121,17 +125,14 @@
       "initials": "OY",
       "colorSeed": "#10b981",
       "sourceUrl": "https://www.osmanlimenkul.com.tr/finansal-planlama/egitim/bulten-talep",
-      "lastUpdate": "2026-10-28",
+      "lastUpdate": "2026-12-21",
       "recommendations": [],
       "ok": false,
       "debugLog": [
         "GET https://www.osmanlimenkul.com.tr/upload/CmsBulletin/Gunluk_Bulten.pdf",
-        "HTTP 200, 4433475 bytes, type=application/pdf",
-        "PDF text: 11493 chars",
-        "Claude: Claude exception: BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CgUidT9bWDoKd3afpdYtE'}",
-        "Result: 0 recommendations"
+        "Exception: ConnectTimeout: HTTPSConnectionPool(host='www.osmanlimenkul.com.tr', port=443): Max retries exceeded with url: /upload/CmsBulletin/Gunluk_Bulten.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.osmanlimenkul.com.tr', port=443) at 0x7f8e59675fd0>, 'Connection to www.osmanlimenkul.com.tr timed out. (connect timeout=30)'))"
       ],
-      "error": "Claude exception: BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CgUidT9bWDoKd3afpdYtE'}"
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='www.osmanlimenkul.com.tr', port=443): Max retries exceeded with url: /upload/CmsBulletin/Gunluk_Bulten.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.osmanlimenkul.com.tr', port=443) at 0x7f8e59675fd0>, 'Connection to www.osmanlimenkul.com.tr timed out. (connect timeout=30)'))"
     },
     {
       "brokerId": "kt-yatirim",
@@ -139,13 +140,13 @@
       "initials": "KT",
       "colorSeed": "#ec4899",
       "sourceUrl": "https://kuveytturkyatirim.com.tr/arastirma-raporlari/?category=G%C3%BCnl%C3%BCk+B%C3%BClten",
-      "lastUpdate": "2026-10-28",
+      "lastUpdate": "2026-12-21",
       "recommendations": [],
       "portfolio": [],
       "ok": false,
       "debugLog": [
         "GET listing: https://kuveytturkyatirim.com.tr/arastirma-raporlari/",
-        "Listing HTTP 403, html size=2437 chars",
+        "Listing HTTP 403, html size=548 chars",
         "Bülten exception: HTTPError: 403 Client Error: Forbidden for url: https://kuveytturkyatirim.com.tr/arastirma-raporlari/"
       ],
       "error": "Bülten exception: HTTPError: 403 Client Error: Forbidden for url: https://kuveytturkyatirim.com.tr/arastirma-raporlari/"
